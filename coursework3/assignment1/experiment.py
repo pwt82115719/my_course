@@ -25,7 +25,7 @@ class TwoLayerNet(nn.Module):
         # 输入 第一层Linear 变为hidd维 第一个激活函数 干掉负数 第二层Linear 变为outd维 输出
         self.net = nn.Sequential(nn.Linear(ind, hidd), nn.ReLU(), nn.Linear(hidd, outd))
     # x:(batch_size, ind)
-    def forword(self, x):
+    def forward(self, x):
         # 返回上面那一套net运算后的结果
         return self.net(x)
 
@@ -85,3 +85,55 @@ def predict(model, X):
         # 取每一行里分数最大的 作为预测结果
         return logits.argmax(dim=1).numpy()
 
+# K折交叉验证 跑pytorch网络
+def cv_torch(X, y, zero_init=False):
+    # 分层为5折
+    cv = StratifiedKFold(n_splits=N_SPLITS, shuffle=True, random_state=RANDOM_SEED)
+    # 输出维度
+    n_classes = len(np.unique(y))
+    # 存每一折准确率
+    scores = []
+    # 折的编号计数器
+    fold_id = 1
+    # 循环N_SPLITS次
+    for tr_idx, te_idx in cv.split(X, y):
+        # 创建空的标准化器对象
+        scaler = StandardScaler()
+        # 取训练行 测试行
+        Xtr = scaler.fit_transform(X[tr_idx])
+        Xte = scaler.transform(X[te_idx])
+        # 调训练函数
+        model = train_one_fold(Xtr, y[tr_idx], X.shape[1], n_classes, zero_init)
+        # 调预测类别函数
+        pred = predict(model, Xte)
+        acc = float(np.mean(pred == y[te_idx]))
+        scores.append(acc)
+        print(f"fold{fold_id}/5 accuracy={acc:.4f}")
+        fold_id += 1
+    return np.array(scores)
+
+# 构建模型
+def build_sklearn_models():
+    # 输入 StandardScaler标准化 逻辑回归/MLP分类 输出预测
+    return {"LogisticRegression": make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, random_state=RANDOM_SEED)),
+            "MLPClassifier": make_pipeline(StandardScaler(), MLPClassifier(hidden_layer_sizes=(HIDDEN_DIM,), activation="relu", max_iter=300, random_state=RANDOM_SEED))}
+
+# k折交叉网络 跑sklearn模型
+def cv_sklearn(X, y):
+    # 分层为5折
+    cv = StratifiedKFold(n_splits=N_SPLITS, shuffle=True, random_state=RANDOM_SEED)
+    # 存两个模型各自的成绩
+    results = {}
+    for name, model in build_sklearn_models().items():
+        # 存每个模型的5折的各自准确率
+        scores = []
+        # 遍历5折 训练 预测 加入准确率数组
+        for tr_idx, te_idx in cv.split(X, y):
+            model.fit(X[tr_idx], y[tr_idx])
+            scores.append(float(np.mean(model.predict(X[te_idx]) == y[te_idx])))
+        results[name] = np.array(scores)
+    return results
+
+# 格式化 均值±标准差
+def fmt(scores):
+    return f"{np.mean(scores):.4f}±{np.std(scores):.4f}"
