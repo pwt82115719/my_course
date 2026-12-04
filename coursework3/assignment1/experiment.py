@@ -23,7 +23,7 @@ class TwoLayerNet(nn.Module):
         super().__init__()
         # 建一个net完成一整套流程
         # 输入 第一层Linear 变为hidd维 第一个激活函数 干掉负数 第二层Linear 变为outd维 输出
-        self.net = nn.Sequential(nn.Linear(ind, hidd), nn.ReLU(), nn.Linear(hidd, outd))
+        self.net = nn.Sequential(nn.Linear(ind, hidd), nn.GELU(), nn.Linear(hidd, outd))
     # x:(batch_size, ind)
     def forward(self, x):
         # 返回上面那一套net运算后的结果
