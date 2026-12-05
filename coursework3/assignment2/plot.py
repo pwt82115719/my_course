@@ -1,4 +1,13 @@
+import os
 import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
+
+FONTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "cm-unicode-0.7.0")
+for _f in os.listdir(FONTS_DIR):
+    if _f.endswith(".ttf"):
+        fm.fontManager.addfont(os.path.join(FONTS_DIR, _f))
+plt.rcParams["font.family"] = ["CMU Serif", "DejaVu Sans"]
+
 
 def plot_learning_curves(history, save_path="learning_curves.png"):
     # 建一张空白画布 9x4英寸
@@ -6,8 +15,8 @@ def plot_learning_curves(history, save_path="learning_curves.png"):
     # 把画布氛围一行两列 此子图占左半边
     ax1 = fig.add_subplot(1, 2, 1)
     # 画两线曲线
-    ax1.plot(history["train_loss"], label="train")
-    ax1.plot(history["val_loss"], label="val")
+    ax1.plot(history["train_loss"], label="train", color="#F40B70")
+    ax1.plot(history["val_loss"], label="val", color="#007eff")
     # 写坐标轴
     ax1.set_xlabel("epoch")
     ax1.set_ylabel("loss")
@@ -15,8 +24,8 @@ def plot_learning_curves(history, save_path="learning_curves.png"):
     ax1.legend()
     ax1.set_title("Loss")
     ax2 = fig.add_subplot(1, 2, 2)
-    ax2.plot(history["train_acc"], label="train")
-    ax2.plot(history["val_acc"], label="val")
+    ax2.plot(history["train_acc"], label="train", color="#F40B70")
+    ax2.plot(history["val_acc"], label="val", color="#007eff")
     ax2.set_xlabel("epoch")
     ax2.set_ylabel("accuracy")
     ax2.legend()
